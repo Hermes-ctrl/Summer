@@ -1,9 +1,12 @@
-function NewNoteButton() {
+function Newnotebutton({ onClick }) {
   return (
-    <button className="bg-blue-600 text-white px-5 py-3 rounded-lg hover:bg-blue-700 transition">
+    <button
+      onClick={onClick}
+      className="bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors whitespace-nowrap"
+    >
       + New Note
     </button>
   );
 }
 
-export default NewNoteButton;
+export default Newnotebutton;
