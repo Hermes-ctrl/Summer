@@ -1,1 +1,39 @@
 @import "tailwindcss";
+
+:root {
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f4f5f0;
+  --color-paper-raised: #fbfbf8;
+  --color-ink: #21262e;
+  --color-ink-soft: #5b6270;
+  --color-ink-faint: #8a9098;
+  --color-line: #dcded6;
+
+  --color-brand: #2f6f5e;
+  --color-brand-dark: #244f43;
+  --color-brand-soft: #e3ede9;
+
+  --color-personal: #a2557b;
+  --color-personal-soft: #f4e6ee;
+  --color-work: #35618f;
+  --color-work-soft: #e6edf4;
+  --color-study: #b8862e;
+  --color-study-soft: #f6ecd9;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* subtle paper grain so the flat background has some texture */
+.bg-grain {
+  background-image: radial-gradient(var(--color-line) 0.6px, transparent 0.6px);
+  background-size: 18px 18px;
+}
+

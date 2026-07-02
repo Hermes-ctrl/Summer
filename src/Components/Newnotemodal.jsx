@@ -1,143 +1,160 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { CATEGORIES } from "../data/notes";
 
-function NewNoteModal({ noteToEdit, onSave, onClose }) {
+const EMPTY_FORM = { title: "", body: "", category: "Personal" };
 
-  // ── Controlled input state ──────────────────────────────────
-  // Each form field has its own useState variable.
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [category, setCategory] = useState("Personal");
-  const [titleError, setTitleError] = useState(false);
+export default function NewNoteModal({ open, onClose, onSave }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const titleRef = useRef(null);
 
-  // ── useEffect: pre-fill the form when editing ───────────────
-  // This runs whenever noteToEdit changes.
-  // If noteToEdit is a real note → fill the fields.
-  // If noteToEdit is null (new note) → clear the fields.
+  // Reset the form each time the modal opens, and focus the title field.
   useEffect(() => {
-    if (noteToEdit) {
-      setTitle(noteToEdit.title);
-      setBody(noteToEdit.body || "");
-      setCategory(noteToEdit.category || "Personal");
-    } else {
-      setTitle("");
-      setBody("");
-      setCategory("Personal");
+    if (open) {
+      setForm(EMPTY_FORM);
+      // wait a tick so the input has mounted/is visible before focusing
+      const id = requestAnimationFrame(() => titleRef.current?.focus());
+      return () => cancelAnimationFrame(id);
     }
-  }, [noteToEdit]);
+  }, [open]);
 
-  // ── Handle form submit ──────────────────────────────────────
+  // Let Escape close the modal.
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const canSave = form.title.trim().length > 0;
+
   const handleSubmit = (e) => {
-    e.preventDefault(); // Stop the browser from refreshing the page
-
-    // Validate — title must not be empty
-    if (!title.trim()) {
-      setTitleError(true);
-      return;
-    }
-
-    // Pass the form data up to App.jsx
-    onSave({ title: title.trim(), body: body.trim(), category });
-
-    // Reset the form (ready for the next note)
-    setTitle("");
-    setBody("");
-    setCategory("Personal");
-    setTitleError(false);
+    e.preventDefault();
+    if (!canSave) return;
+    onSave({
+      title: form.title.trim(),
+      body: form.body.trim(),
+      category: form.category,
+    });
   };
 
   return (
-    // Dark backdrop — clicking it closes the modal
     <div
-      className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 px-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 px-4 backdrop-blur-[2px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      {/* Modal box — stopPropagation prevents backdrop click from firing */}
       <div
-        className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-note-heading"
+        className="w-full max-w-md rounded-lg border border-line bg-paper-raised p-6 shadow-[0_20px_50px_rgba(33,38,46,0.25)]"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-semibold text-gray-800">
-            {noteToEdit ? "Edit Note" : "New Note"}
+        <div className="mb-5 flex items-center justify-between">
+          <h2
+            id="new-note-heading"
+            className="font-display text-xl font-medium text-ink"
+          >
+            New note
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 text-2xl leading-none"
+            aria-label="Close"
+            className="rounded-full p-1 text-ink-faint transition hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand/30"
           >
-            ×
+            <X className="h-4 w-4" strokeWidth={2.5} />
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-
-          {/* Title — required field */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Title <span className="text-red-400">*</span>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="note-title"
+              className="font-mono text-[11px] uppercase tracking-wide text-ink-faint"
+            >
+              Title
             </label>
             <input
+              id="note-title"
+              ref={titleRef}
               type="text"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setTitleError(false); // Clear error as user types
-              }}
-              placeholder="Give your note a title"
-              className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 ${
-                titleError ? "border-red-400 bg-red-50" : "border-gray-300"
-              }`}
+              value={form.title}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, title: e.target.value }))
+              }
+              placeholder="Give it a name…"
+              required
+              className="rounded-md border border-line bg-paper px-3 py-2 font-sans text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             />
-            {titleError && (
-              <p className="text-xs text-red-500 mt-1">Title is required.</p>
-            )}
           </div>
 
-          {/* Body */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Content
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="note-body"
+              className="font-mono text-[11px] uppercase tracking-wide text-ink-faint"
+            >
+              Note
             </label>
             <textarea
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              placeholder="Write your note here..."
-              rows={5}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 resize-none"
+              id="note-body"
+              value={form.body}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, body: e.target.value }))
+              }
+              placeholder="Write something…"
+              rows={4}
+              className="resize-none rounded-md border border-line bg-paper px-3 py-2 font-sans text-sm text-ink placeholder:text-ink-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             />
           </div>
 
-          {/* Category dropdown */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-[11px] uppercase tracking-wide text-ink-faint">
               Category
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400 bg-white"
-            >
-              <option value="Personal">Personal</option>
-              <option value="Work">Work</option>
-              <option value="Study">Study</option>
-            </select>
+            </span>
+            <div className="flex gap-2">
+              {Object.values(CATEGORIES).map((cat) => {
+                const active = form.category === cat.label;
+                return (
+                  <button
+                    key={cat.label}
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({ ...f, category: cat.label }))
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-wide transition ${
+                      active
+                        ? `${cat.soft} ${cat.text} ring-1 ring-inset ring-current`
+                        : "bg-paper text-ink-faint hover:text-ink"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${cat.bg}`} />
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-500 hover:text-gray-800 transition-colors"
+              className="rounded-full px-4 py-2 font-sans text-sm font-medium text-ink-soft transition hover:text-ink focus:outline-none focus:ring-2 focus:ring-brand/20"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors"
+              disabled={!canSave}
+              className="rounded-full bg-brand px-4 py-2 font-sans text-sm font-medium text-paper-raised shadow-sm transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-brand/30 focus:ring-offset-2 focus:ring-offset-paper-raised"
             >
-              {noteToEdit ? "Save Changes" : "Add Note"}
+              Save note
             </button>
           </div>
         </form>
@@ -145,5 +162,3 @@ function NewNoteModal({ noteToEdit, onSave, onClose }) {
     </div>
   );
 }
-
-export default NewNoteModal;
